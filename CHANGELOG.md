@@ -1,5 +1,29 @@
 # ComicReader Changelog
 
+## 1.0.10 — 2026-08-09
+
+### Added
+- **Password-protected archives** for CBZ (ZIP) and CB7 (7-Zip)
+  - Detects encrypted archives and prompts with a secure password field
+  - Retries on incorrect password; Cancel leaves the previous comic open
+  - Password is kept only in memory for the open session (not saved to disk)
+  - Window title shows a lock mark when the comic was unlocked with a password
+
+### Fixed
+- Encrypted **CBZ** now prompts for a password (unzip’s `unable to get password` was misclassified as a generic extract error)
+- Encrypted **CB7** first prompt no longer says “Incorrect Password” when none was entered yet
+- 7z listings that show `Encrypted = +` request a password before extraction
+- Extracted payloads are validated so textual unzip skip messages are not treated as page images
+- Opening a new comic no longer resets zoom/cancels loads before the file successfully opens (password Cancel keeps the previous comic intact)
+- Session restore no longer triggers intermediate page loads when applying fit/two-page settings
+- Hide Controls collapses chrome in Auto Layout (no leftover empty strips)
+- Empty password Unlock no longer infinite-loops on password-required
+- Default-handler registration is thread-safe across concurrent type callbacks
+- Reading-position store evicts oldest bookmarks first
+- Two-page compose uses a 2× pixel buffer for sharper Retina spreads
+- **Password dialog** rewritten: sheet with focused secure field; never nested inside the Open panel sheet (that made the field unusable)
+- Archive open/password prompt runs async so the UI stays responsive
+
 ## 1.0.9 — 2026-08-09
 
 ### Added

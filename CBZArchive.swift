@@ -4,32 +4,72 @@ final class CBZArchive: ComicArchive {
     let fileURL: URL
     let format: ComicFormat = .cbz
     let pages: [ComicPage]
+    let isPasswordProtected: Bool
 
+    private let password: String?
     private static let unzipPath = "/usr/bin/unzip"
 
-    init(url: URL) throws {
+    init(url: URL, password: String? = nil) throws {
         fileURL = url.standardizedFileURL
-        let paths = try Self.listImagePaths(in: fileURL)
-        guard !paths.isEmpty else { throw ComicArchiveError.noPages }
+        // Treat Optional.some (including "") as a password attempt for tool flags.
+        let usingPassword = password != nil
+        self.password = password
+        isPasswordProtected = usingPassword && !(password?.isEmpty ?? true)
+
+        let paths = try Self.listImagePaths(in: fileURL, password: password)
+        guard !paths.isEmpty else {
+            // Encrypted zip with wrong password can yield an empty usable list.
+            if usingPassword {
+                throw ComicArchiveError.incorrectPassword
+            }
+            throw ComicArchiveError.noPages
+        }
         pages = paths.enumerated().map { ComicPage(path: $0.element, index: $0.offset) }
+
+        // Traditional ZipCrypto often allows listing without a password; probe the first page.
+        if let first = pages.first {
+            _ = try Self.extract(path: first.path, password: password, fileURL: fileURL)
+        }
     }
 
     func data(for page: ComicPage) throws -> Data {
-        let output = try ExternalTool.run(arguments: [
-            Self.unzipPath,
-            "-p",
-            fileURL.path,
-            page.path
-        ])
-        guard !output.isEmpty else { throw ComicArchiveError.extractionFailed(page.path) }
+        try Self.extract(path: page.path, password: password, fileURL: fileURL)
+    }
+
+    private static func extract(path: String, password: String?, fileURL: URL) throws -> Data {
+        var args = [unzipPath]
+        // -P is required for encrypted members (pass even empty string after user Unlock).
+        let usingPassword = password != nil
+        if let password {
+            args.append(contentsOf: ["-P", password])
+        }
+        args.append(contentsOf: ["-p", "-qq", fileURL.path, path])
+
+        let output = try ExternalTool.runArchiveTool(arguments: args, passwordUsed: usingPassword)
+        try ArchivePassword.validateExtractedPayload(output, passwordUsed: usingPassword)
         return output
     }
 
-    private static func listImagePaths(in url: URL) throws -> [String] {
+    private static func listImagePaths(in url: URL, password: String?) throws -> [String] {
+        var args = [unzipPath]
+        let usingPassword = password != nil
+        if let password {
+            args.append(contentsOf: ["-P", password])
+        }
+        args.append(contentsOf: ["-l", url.path])
+
         let listing: String
         do {
-            listing = try ExternalTool.runText(arguments: [unzipPath, "-l", url.path])
+            listing = try ExternalTool.runArchiveToolText(arguments: args, passwordUsed: usingPassword)
+        } catch let error as ComicArchiveError where error.isPasswordError {
+            throw error
         } catch {
+            // Re-classify listing failures that look password-related.
+            if let failed = error as? ComicArchiveError,
+               case .extractionFailed(let detail) = failed,
+               let classified = ArchivePassword.classifyErrorMessage(detail) {
+                throw usingPassword ? ComicArchiveError.incorrectPassword : classified
+            }
             throw ComicArchiveError.listingFailed(url.lastPathComponent)
         }
 

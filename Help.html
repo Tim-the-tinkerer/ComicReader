@@ -75,7 +75,7 @@
 <body>
     <h1>ComicReader Help</h1>
 
-    <p><strong>Version 1.0.9</strong> — A lightweight native comic book reader for macOS. Open CBZ and CB7 archives and read comics page by page.</p>
+    <p><strong>Version 1.0.10</strong> — A lightweight native comic book reader for macOS. Open CBZ and CB7 archives and read comics page by page.</p>
 
     <h2>Getting Started</h2>
     <ol>
@@ -123,6 +123,9 @@
         <tr><td>CB7</td><td><code>.cb7</code></td><td>7-Zip archive containing comic page images</td></tr>
     </table>
     <p>CBR (RAR) and other archive formats are not currently supported.</p>
+
+    <h3>Password-protected archives</h3>
+    <p>If a CBZ or CB7 file is encrypted, ComicReader asks for a password. Wrong passwords can be retried; cancel closes the prompt without changing the current comic. The password is only kept in memory while the file is open (it is not saved).</p>
 
     <h2>Supported Page Image Formats</h2>
     <p>ComicReader looks for these image extensions inside an archive:</p>
@@ -281,7 +284,7 @@ open ComicReader.app</pre>
     <p>Requires Xcode Command Line Tools. See <code>README.md</code> and <code>CHANGELOG.md</code> in the project folder for more details.</p>
 
     <footer>
-        ComicReader 1.0.9 — A lightweight comic book reader for macOS.
+        ComicReader 1.0.10 — A lightweight comic book reader for macOS.
     </footer>
 </body>
 </html>

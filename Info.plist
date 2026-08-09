@@ -15,9 +15,9 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.9</string>
+    <string>1.0.10</string>
     <key>CFBundleVersion</key>
-    <string>10</string>
+    <string>11</string>
     <!--
       Optional custom JSON appcast URL. Leave empty to use the default:
       GitHub Releases API for Tim-the-tinkerer/ComicReader

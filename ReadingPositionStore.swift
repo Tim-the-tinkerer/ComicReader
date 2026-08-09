@@ -35,10 +35,14 @@ enum ReadingPositionStore {
     static func save(_ position: ReadingPosition) {
         var map = all()
         map[position.path] = position
-        // Evict oldest-ish by dropping arbitrary overflow (dict order not guaranteed; trim by count).
+        // Evict oldest bookmarks (lowest modificationTime) when over capacity.
         if map.count > maxEntries {
-            let keys = Array(map.keys)
-            for key in keys.prefix(map.count - maxEntries) {
+            let overflow = map.count - maxEntries
+            let oldestKeys = map
+                .sorted { $0.value.modificationTime < $1.value.modificationTime }
+                .prefix(overflow)
+                .map(\.key)
+            for key in oldestKeys {
                 map.removeValue(forKey: key)
             }
         }

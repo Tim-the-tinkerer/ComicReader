@@ -30,11 +30,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let urlsToOpen = launchURLs + pendingOpenURLs
         pendingOpenURLs.removeAll()
         if let url = urlsToOpen.first {
-            controller.openComic(at: url)
+            // Defer open until after launch finishes so password sheets can key properly.
+            DispatchQueue.main.async {
+                controller.openComic(at: url)
+            }
         }
 
         // First-run + optional silent update check after the main window is up.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
+        // Run after any launch-file password prompt would have been scheduled.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
             self?.maybeShowFirstRunDefaultPrompt()
             self?.maybeCheckForUpdatesOnLaunch()
         }
@@ -45,9 +49,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard let url = comicURLs.first else { return }
 
         if let controller = viewerController {
-            controller.openComic(at: url)
             controller.showWindow(nil)
             NSApp.activate(ignoringOtherApps: true)
+            DispatchQueue.main.async {
+                controller.openComic(at: url)
+            }
         } else {
             pendingOpenURLs.append(url)
         }
@@ -504,7 +510,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     @objc func showAbout(_ sender: Any?) {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.9"
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.10"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
         let status = DefaultHandler.currentStatus()
         let handlerBlock = status.details.joined(separator: "\n")

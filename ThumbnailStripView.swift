@@ -110,6 +110,7 @@ final class ThumbnailStripView: NSView {
                     if let image {
                         self.buttons[index].image = image
                         self.buttons[index].title = ""
+                        self.buttons[index].imagePosition = .imageOnly
                     }
                 }
             }
@@ -131,7 +132,8 @@ final class ThumbnailStripView: NSView {
         button.isBordered = true
         button.title = "\(index + 1)"
         button.font = .systemFont(ofSize: 10)
-        button.imagePosition = .imageOnly
+        // Show page number until the async thumbnail arrives.
+        button.imagePosition = .imageAbove
         button.imageScaling = .scaleProportionallyUpOrDown
         button.tag = index
         button.target = self
@@ -140,6 +142,7 @@ final class ThumbnailStripView: NSView {
         button.wantsLayer = true
         button.layer?.cornerRadius = 3
         button.layer?.masksToBounds = true
+        button.translatesAutoresizingMaskIntoConstraints = false
         button.widthAnchor.constraint(equalToConstant: thumbSize.width).isActive = true
         button.heightAnchor.constraint(equalToConstant: thumbSize.height).isActive = true
         button.setContentHuggingPriority(.required, for: .horizontal)

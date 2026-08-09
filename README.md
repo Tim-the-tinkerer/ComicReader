@@ -8,6 +8,7 @@ Built with Swift, AppKit, and system archive tools — no external dependencies 
 
 - **CBZ support** — Comic Book ZIP archives (standard ZIP with images inside)
 - **CB7 support** — Comic Book 7-Zip archives (bundled 7-Zip binary included in the app)
+- **Password-protected archives** — prompts to unlock encrypted CBZ/CB7 (password kept in memory only)
 - **On-demand page loading** — pages are extracted only when needed, not unpacked entirely
 - **Natural page sorting** — `page 2` comes before `page 10`
 - **Scroll, keyboard, and button navigation**

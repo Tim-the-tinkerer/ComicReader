@@ -186,13 +186,18 @@ enum DefaultHandler {
         completion: @escaping (Result<Void, Error>) -> Void
     ) {
         let group = DispatchGroup()
+        let lock = NSLock()
         var firstError: Error?
 
         for (_, type) in types {
             group.enter()
             NSWorkspace.shared.setDefaultApplication(at: appURL, toOpen: type) { error in
-                if let error, firstError == nil {
-                    firstError = error
+                if let error {
+                    lock.lock()
+                    if firstError == nil {
+                        firstError = error
+                    }
+                    lock.unlock()
                 }
                 group.leave()
             }

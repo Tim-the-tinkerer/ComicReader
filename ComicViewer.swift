@@ -206,10 +206,12 @@ enum SpreadLayout {
         let totalWidth = leftWidth + gap + rightWidth
         let canvasSize = NSSize(width: totalWidth, height: targetHeight)
 
-        let rep = NSBitmapImageRep(
+        // 2× pixel buffer for sharper spreads on Retina displays.
+        let scale: CGFloat = 2
+        guard let rep = NSBitmapImageRep(
             bitmapDataPlanes: nil,
-            pixelsWide: max(1, Int(canvasSize.width.rounded(.up))),
-            pixelsHigh: max(1, Int(canvasSize.height.rounded(.up))),
+            pixelsWide: max(1, Int((canvasSize.width * scale).rounded(.up))),
+            pixelsHigh: max(1, Int((canvasSize.height * scale).rounded(.up))),
             bitsPerSample: 8,
             samplesPerPixel: 4,
             hasAlpha: true,
@@ -217,7 +219,9 @@ enum SpreadLayout {
             colorSpaceName: .deviceRGB,
             bytesPerRow: 0,
             bitsPerPixel: 0
-        )!
+        ) else {
+            return left
+        }
         rep.size = canvasSize
 
         NSGraphicsContext.saveGraphicsState()
@@ -226,18 +230,8 @@ enum SpreadLayout {
         NSColor.black.setFill()
         NSRect(origin: .zero, size: canvasSize).fill()
 
-        let leftRect = NSRect(
-            x: 0,
-            y: (targetHeight - targetHeight) / 2,
-            width: leftWidth,
-            height: targetHeight
-        )
-        let rightRect = NSRect(
-            x: leftWidth + gap,
-            y: 0,
-            width: rightWidth,
-            height: targetHeight
-        )
+        let leftRect = NSRect(x: 0, y: 0, width: leftWidth, height: targetHeight)
+        let rightRect = NSRect(x: leftWidth + gap, y: 0, width: rightWidth, height: targetHeight)
         left.draw(in: leftRect, from: .zero, operation: .copy, fraction: 1.0)
         right.draw(in: rightRect, from: .zero, operation: .copy, fraction: 1.0)
         NSGraphicsContext.restoreGraphicsState()
@@ -283,11 +277,17 @@ final class ComicViewerWindowController: NSWindowController, NSWindowDelegate {
     private var scrollAccumulator: CGFloat = 0
     private let scrollThreshold: CGFloat = 12
     private var isUpdatingSlider = false
+    /// Suppresses fit/spread didSet side effects while restoring a bookmark.
+    private var isRestoringSession = false
     private var savePositionWorkItem: DispatchWorkItem?
     private var idleHideWorkItem: DispatchWorkItem?
     private var chromeVisible = true
     private var isInFullScreen = false
     private var trackingArea: NSTrackingArea?
+    private var dropBottomToContentConstraint: NSLayoutConstraint?
+    private var statusHeightConstraint: NSLayoutConstraint?
+    private var toolbarHeightConstraint: NSLayoutConstraint?
+    private var sliderHeightConstraint: NSLayoutConstraint?
 
     private static let thumbnailsVisibleKey = "ComicReader.showThumbnailStrip"
     private static let autoHideChromeKey = "ComicReader.autoHideChromeInFullScreen"
@@ -325,7 +325,9 @@ final class ComicViewerWindowController: NSWindowController, NSWindowDelegate {
                 return
             }
             guard oldValue != zoomFactor else { return }
-            updateStatusText()
+            if !isRestoringSession {
+                updateStatusText()
+            }
         }
     }
 
@@ -335,6 +337,10 @@ final class ComicViewerWindowController: NSWindowController, NSWindowDelegate {
         didSet {
             guard oldValue != fitMode else { return }
             fitMode.save()
+            if isRestoringSession {
+                updateFitUI()
+                return
+            }
             zoomFactor = 1.0
             pinchBaseZoom = nil
             applyLayout(resetScroll: true)
@@ -347,6 +353,9 @@ final class ComicViewerWindowController: NSWindowController, NSWindowDelegate {
         didSet {
             guard oldValue != twoPageSpread else { return }
             SpreadLayout.twoPageEnabled = twoPageSpread
+            if isRestoringSession {
+                return
+            }
             snapIndexToSpread()
             loadCurrentPage()
             updateStatusText()
@@ -357,6 +366,9 @@ final class ComicViewerWindowController: NSWindowController, NSWindowDelegate {
         didSet {
             guard oldValue != coverIsSinglePage else { return }
             SpreadLayout.coverIsSinglePage = coverIsSinglePage
+            if isRestoringSession {
+                return
+            }
             if twoPageSpread {
                 snapIndexToSpread()
                 loadCurrentPage()
@@ -477,7 +489,12 @@ final class ComicViewerWindowController: NSWindowController, NSWindowDelegate {
 
         let dropView = ComicDropView()
         dropView.translatesAutoresizingMaskIntoConstraints = false
-        dropView.onDrop = { [weak self] url in self?.openComic(at: url) }
+        dropView.onDrop = { [weak self] url in
+            // Defer so drop tracking ends before a password sheet appears.
+            DispatchQueue.main.async {
+                self?.openComic(at: url)
+            }
+        }
         dropView.onMouseActivity = { [weak self] in self?.noteUserActivity() }
 
         contentView.addSubview(toolbarStack)
@@ -494,21 +511,33 @@ final class ComicViewerWindowController: NSWindowController, NSWindowDelegate {
         let dropBottomSlider = dropView.bottomAnchor.constraint(equalTo: sliderRow.topAnchor, constant: -8)
         let dropBottomStatus = dropView.bottomAnchor.constraint(equalTo: statusLabel.topAnchor, constant: -12)
         dropBottomStatus.isActive = false
+        let dropBottomContent = dropView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: 0)
+        dropBottomContent.isActive = false
         let sliderBottomStrip = sliderRow.bottomAnchor.constraint(equalTo: thumbnailStrip.topAnchor, constant: -4)
         let sliderBottomStatus = sliderRow.bottomAnchor.constraint(equalTo: statusLabel.topAnchor, constant: -8)
         sliderBottomStatus.isActive = false
         let stripHeight = thumbnailStrip.heightAnchor.constraint(equalToConstant: 80)
         let stripBottom = thumbnailStrip.bottomAnchor.constraint(equalTo: statusLabel.topAnchor, constant: -8)
+        let toolbarHeight = toolbarStack.heightAnchor.constraint(equalToConstant: 0)
+        toolbarHeight.isActive = false
+        let sliderHeight = sliderRow.heightAnchor.constraint(equalToConstant: 0)
+        sliderHeight.isActive = false
+        let statusHeight = statusLabel.heightAnchor.constraint(equalToConstant: 0)
+        statusHeight.isActive = false
 
         toolbarTopConstraint = toolbarTop
         dropTopToToolbarConstraint = dropTopToolbar
         dropTopToContentConstraint = dropTopContent
         dropBottomToSliderConstraint = dropBottomSlider
         dropBottomToStatusConstraint = dropBottomStatus
+        dropBottomToContentConstraint = dropBottomContent
         sliderBottomToStripConstraint = sliderBottomStrip
         sliderBottomToStatusConstraint = sliderBottomStatus
         stripHeightConstraint = stripHeight
         stripBottomToStatusConstraint = stripBottom
+        toolbarHeightConstraint = toolbarHeight
+        sliderHeightConstraint = sliderHeight
+        statusHeightConstraint = statusHeight
 
         NSLayoutConstraint.activate([
             toolbarTop,
@@ -563,56 +592,174 @@ final class ComicViewerWindowController: NSWindowController, NSWindowDelegate {
     // MARK: - Open / navigate
 
     func openComic(at url: URL) {
-        // Persist the comic we are leaving.
+        // Persist the comic we are leaving (only if one is open).
         persistReadingPositionNow()
 
+        // Open (and password-prompt) off the nested-sheet path so the dialog can take key focus.
+        openArchiveAllowingPassword(url: url) { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .success(let opened):
+                self.finishOpening(opened: opened, displayName: url.lastPathComponent)
+            case .failure(ComicArchiveError.passwordCancelled):
+                if self.archive == nil {
+                    self.showPlaceholder(message: "Open a .cbz or .cb7 file to begin reading.")
+                }
+            case .failure(let error):
+                self.archive = nil
+                self.currentFileURL = nil
+                self.currentPageIndex = 0
+                self.loadGeneration += 1
+                self.thumbnailStrip.clear()
+                self.updateNavigationState()
+                self.showPlaceholder(message: "Open a .cbz or .cb7 file to begin reading.")
+                self.showError(error)
+            }
+        }
+    }
+
+    private func finishOpening(opened: any ComicArchive, displayName: String) {
         loadGeneration += 1
         isLoadingPage = false
         scrollAccumulator = 0
-        zoomFactor = 1.0
         pinchBaseZoom = nil
 
-        do {
-            let opened = try ComicArchiveFactory.open(url: url)
-            archive = opened
-            currentFileURL = opened.fileURL
-            window?.title = "\(url.lastPathComponent) — ComicReader"
+        archive = opened
+        currentFileURL = opened.fileURL
+        let lockMark = opened.isPasswordProtected ? " 🔒" : ""
+        window?.title = "\(displayName)\(lockMark) — ComicReader"
 
-            // Restore bookmark when path+mtime match.
-            if let saved = ReadingPositionStore.load(for: opened.fileURL) {
-                if let mode = PageFitMode(rawValue: saved.fitMode) {
-                    // Apply without the didSet zoom reset dance.
-                    fitMode = mode
+        // Restore bookmark when path+mtime match (suppress didSet reloads).
+        isRestoringSession = true
+        if let saved = ReadingPositionStore.load(for: opened.fileURL) {
+            if let mode = PageFitMode(rawValue: saved.fitMode) {
+                fitMode = mode
+            }
+            twoPageSpread = saved.twoPageSpread
+            coverIsSinglePage = saved.coverIsSinglePage
+            currentPageIndex = min(max(0, saved.pageIndex), max(0, opened.pages.count - 1))
+            zoomFactor = PageZoom.clamp(CGFloat(saved.zoomFactor))
+            if let frameStr = saved.windowFrame {
+                let frame = NSRectFromString(frameStr)
+                if frame.width > 50, frame.height > 50, let window, !isInFullScreen {
+                    window.setFrame(frame, display: true)
                 }
-                twoPageSpread = saved.twoPageSpread
-                coverIsSinglePage = saved.coverIsSinglePage
-                currentPageIndex = min(max(0, saved.pageIndex), max(0, opened.pages.count - 1))
-                zoomFactor = PageZoom.clamp(CGFloat(saved.zoomFactor))
-                if let frameStr = saved.windowFrame {
-                    let frame = NSRectFromString(frameStr)
-                    if frame.width > 50, frame.height > 50, let window, !isInFullScreen {
-                        window.setFrame(frame, display: true)
+            }
+        } else {
+            currentPageIndex = 0
+            zoomFactor = 1.0
+        }
+        isRestoringSession = false
+
+        snapIndexToSpread()
+        updateFitUI()
+        updateNavigationState()
+        thumbnailStrip.reload(archive: opened, selectedPage: currentPageIndex)
+        applyLayout(resetScroll: true)
+        loadCurrentPage()
+        noteUserActivity()
+    }
+
+    /// Open archive on a background queue; password UI always runs on the main thread
+    /// as a window sheet (never nested inside another sheet’s completion).
+    private func openArchiveAllowingPassword(
+        url: URL,
+        password: String? = nil,
+        incorrectAttempt: Bool = false,
+        completion: @escaping (Result<any ComicArchive, Error>) -> Void
+    ) {
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            do {
+                let archive = try ComicArchiveFactory.open(url: url, password: password)
+                DispatchQueue.main.async {
+                    completion(.success(archive))
+                }
+            } catch let error as ComicArchiveError where error.isPasswordError {
+                DispatchQueue.main.async {
+                    guard let self else {
+                        completion(.failure(ComicArchiveError.passwordCancelled))
+                        return
+                    }
+                    let showIncorrect: Bool = {
+                        if case .incorrectPassword = error { return true }
+                        return password != nil || incorrectAttempt
+                    }()
+                    self.promptForArchivePassword(
+                        fileName: url.lastPathComponent,
+                        incorrectAttempt: showIncorrect
+                    ) { entered in
+                        guard let entered else {
+                            completion(.failure(ComicArchiveError.passwordCancelled))
+                            return
+                        }
+                        self.openArchiveAllowingPassword(
+                            url: url,
+                            password: entered,
+                            incorrectAttempt: true,
+                            completion: completion
+                        )
                     }
                 }
-            } else {
-                currentPageIndex = 0
-                zoomFactor = 1.0
+            } catch {
+                DispatchQueue.main.async {
+                    completion(.failure(error))
+                }
             }
+        }
+    }
 
-            snapIndexToSpread()
-            updateFitUI()
-            updateNavigationState()
-            thumbnailStrip.reload(archive: opened, selectedPage: currentPageIndex)
-            loadCurrentPage()
-            noteUserActivity()
-        } catch {
-            archive = nil
-            currentFileURL = nil
-            currentPageIndex = 0
-            thumbnailStrip.clear()
-            updateNavigationState()
-            showPlaceholder(message: "Open a .cbz or .cb7 file to begin reading.")
-            showError(error)
+    /// Password sheet with a properly focused secure field (avoids broken nested runModal).
+    private func promptForArchivePassword(
+        fileName: String,
+        incorrectAttempt: Bool,
+        completion: @escaping (String?) -> Void
+    ) {
+        let alert = NSAlert()
+        if incorrectAttempt {
+            alert.messageText = "Incorrect Password"
+            alert.informativeText = "The password for “\(fileName)” was not accepted. Try again."
+        } else {
+            alert.messageText = "Password Required"
+            alert.informativeText = "“\(fileName)” is password-protected. Enter the password to open it."
+        }
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: "Unlock")
+        alert.addButton(withTitle: "Cancel")
+
+        // Container gives the accessory a stable layout on modern macOS.
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 280, height: 28))
+        let field = NSSecureTextField(frame: NSRect(x: 0, y: 2, width: 280, height: 24))
+        field.placeholderString = "Password"
+        field.isEditable = true
+        field.isSelectable = true
+        field.cell?.isScrollable = true
+        field.usesSingleLineMode = true
+        container.addSubview(field)
+        alert.accessoryView = container
+
+        // Ensure accessory is laid out before first-responder assignment.
+        alert.layout()
+        alert.window.initialFirstResponder = field
+
+        let finish: (NSApplication.ModalResponse) -> Void = { response in
+            if response == .alertFirstButtonReturn {
+                completion(field.stringValue)
+            } else {
+                completion(nil)
+            }
+        }
+
+        if let window, window.isVisible {
+            // Sheet on the reader window — works after Open panel has fully dismissed.
+            alert.beginSheetModal(for: window, completionHandler: finish)
+            // Focus the field after the sheet is on screen.
+            DispatchQueue.main.async {
+                window.makeFirstResponder(field)
+                field.selectText(nil)
+            }
+        } else {
+            let response = alert.runModal()
+            finish(response)
         }
     }
 
@@ -634,7 +781,10 @@ final class ComicViewerWindowController: NSWindowController, NSWindowDelegate {
 
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let url = panel.url else { return }
-            self?.openComic(at: url)
+            // Wait until the open sheet is fully torn down before any password sheet.
+            DispatchQueue.main.async {
+                self?.openComic(at: url)
+            }
         }
     }
 
@@ -842,22 +992,38 @@ final class ComicViewerWindowController: NSWindowController, NSWindowDelegate {
         let showChrome = chromeVisible
         let showStrip = showChrome && showThumbnailStrip
 
+        // isHidden alone does not remove views from Auto Layout — collapse chrome when hidden.
         toolbarStack.isHidden = !showChrome
         sliderRow.isHidden = !showChrome
         statusLabel.isHidden = !showChrome
         thumbnailStrip.isHidden = !showStrip
 
+        toolbarHeightConstraint?.isActive = !showChrome
+        sliderHeightConstraint?.isActive = !showChrome
+        statusHeightConstraint?.isActive = !showChrome
+        // Thumbnail strip already has a fixed height constraint; toggle it.
+        stripHeightConstraint?.constant = showStrip ? 80 : 0
+        stripHeightConstraint?.isActive = true
+
         dropTopToToolbarConstraint?.isActive = showChrome
         dropTopToContentConstraint?.isActive = !showChrome
         toolbarTopConstraint?.constant = showChrome ? 12 : 0
 
-        dropBottomToSliderConstraint?.isActive = showChrome
-        dropBottomToStatusConstraint?.isActive = !showChrome
-
-        sliderBottomToStripConstraint?.isActive = showStrip
-        sliderBottomToStatusConstraint?.isActive = showChrome && !showStrip
-        stripHeightConstraint?.isActive = showStrip
-        stripBottomToStatusConstraint?.isActive = showStrip
+        if showChrome {
+            dropBottomToContentConstraint?.isActive = false
+            dropBottomToSliderConstraint?.isActive = true
+            dropBottomToStatusConstraint?.isActive = false
+            sliderBottomToStripConstraint?.isActive = showStrip
+            sliderBottomToStatusConstraint?.isActive = !showStrip
+            stripBottomToStatusConstraint?.isActive = showStrip
+        } else {
+            dropBottomToSliderConstraint?.isActive = false
+            dropBottomToStatusConstraint?.isActive = false
+            sliderBottomToStripConstraint?.isActive = false
+            sliderBottomToStatusConstraint?.isActive = false
+            stripBottomToStatusConstraint?.isActive = false
+            dropBottomToContentConstraint?.isActive = true
+        }
     }
 
     // MARK: - Window delegate / fullscreen
