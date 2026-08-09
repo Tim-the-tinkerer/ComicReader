@@ -1,0 +1,41 @@
+# Product ideas (local notes)
+IDEAS.md
+
+# Build products
+.build/
+ComicReader.app/
+dist/
+installer-staging/
+*.dmg
+
+# Generated icons (rebuilt by build_icon.sh / build.sh)
+AppIcon.icns
+icon.iconset/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Editors / IDE
+.idea/
+.vscode/
+*.swp
+*~
+.nova/
+
+# Xcode (if used later)
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# SwiftPM (if used later)
+.swiftpm/
+Package.resolved

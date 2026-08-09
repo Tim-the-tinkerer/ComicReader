@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ComicReader Help</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            line-height: 1.6;
+            color: #e8e8e8;
+            background: #1a1a1a;
+            max-width: 720px;
+            margin: 20px auto;
+            padding: 0 20px 40px;
+        }
+        h1 {
+            color: #f5a623;
+            border-bottom: 3px solid #d48806;
+            padding-bottom: 8px;
+        }
+        h2 {
+            color: #f0c060;
+            margin-top: 28px;
+            border-bottom: 1px solid #444;
+            padding-bottom: 4px;
+        }
+        h3 {
+            color: #ccc;
+            margin-top: 18px;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 12px 0;
+            background: #242424;
+        }
+        th, td {
+            border: 1px solid #444;
+            padding: 8px 10px;
+            text-align: left;
+        }
+        th {
+            background: #2f2f2f;
+            font-weight: 600;
+        }
+        ul, ol {
+            padding-left: 22px;
+        }
+        .note {
+            background: #2a2418;
+            border-left: 4px solid #d48806;
+            padding: 10px 14px;
+            margin: 14px 0;
+        }
+        .controls {
+            font-family: ui-monospace, monospace;
+        }
+        code {
+            background: #2f2f2f;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        footer {
+            margin-top: 40px;
+            font-size: 0.9em;
+            color: #888;
+            border-top: 1px solid #444;
+            padding-top: 12px;
+        }
+        a {
+            color: #f5a623;
+        }
+    </style>
+</head>
+<body>
+    <h1>ComicReader Help</h1>
+
+    <p><strong>Version 1.0.9</strong> — A lightweight native comic book reader for macOS. Open CBZ and CB7 archives and read comics page by page.</p>
+
+    <h2>Getting Started</h2>
+    <ol>
+        <li>Launch <strong>ComicReader</strong>.</li>
+        <li>Open a comic using <strong>File → Open…</strong> (<span class="controls">⌘O</span>), drag a file onto the window, or double-click a <code>.cbz</code> / <code>.cb7</code> file if ComicReader is set as the handler.</li>
+        <li>Use the controls below to move between pages.</li>
+    </ol>
+
+    <div class="note">
+        <strong>Tip:</strong> You can also launch with a file from Terminal:<br>
+        <code>./run.sh ~/Downloads/my-comic.cbz</code>
+    </div>
+
+    <h2>Make Default for Comic Files</h2>
+    <p>On <strong>first launch</strong>, ComicReader may ask whether to become the default app for <code>.cbz</code> and <code>.cb7</code>.</p>
+    <p>To set or change this later — and to show the <strong>ComicReader icon</strong> on those archives:</p>
+    <ol>
+        <li>Choose <strong>File → Make Default for Comic Files</strong>, or use <strong>Preferences…</strong> (<span class="controls">⌘,</span>).</li>
+        <li>Confirm when prompted.</li>
+    </ol>
+    <p>A checkmark appears on the File menu item when ComicReader is already the default for both types. <strong>About ComicReader</strong> and <strong>Preferences</strong> both show which apps currently handle CBZ and CB7.</p>
+
+    <h2>Preferences &amp; Updates</h2>
+    <p><strong>ComicReader → Preferences…</strong> (<span class="controls">⌘,</span>) shows:</p>
+    <ul>
+        <li>Current default handlers for comic archives</li>
+        <li><strong>Make Default for CBZ &amp; CB7</strong></li>
+        <li>Update feed URL and <strong>Check for updates on launch</strong></li>
+    </ul>
+    <p><strong>ComicReader → Check for Updates…</strong> checks <strong>GitHub Releases</strong> by default:</p>
+    <p><a href="https://github.com/Tim-the-tinkerer/ComicReader/releases">https://github.com/Tim-the-tinkerer/ComicReader/releases</a></p>
+    <p>You can override this with a custom JSON appcast URL in Preferences. Optional: enable <strong>Check for updates on launch</strong>.</p>
+    <p>If the system does not accept the change, set it manually:</p>
+    <ol>
+        <li>Select a <code>.cbz</code> or <code>.cb7</code> file in Finder.</li>
+        <li><strong>File → Get Info</strong>.</li>
+        <li>Under <strong>Open with</strong>, choose ComicReader, then <strong>Change All…</strong>.</li>
+    </ol>
+    <p>If icons look outdated after changing the default, reopen the Finder window or relaunch Finder.</p>
+
+    <h2>Supported Archive Formats</h2>
+    <table>
+        <tr><th>Format</th><th>Extension</th><th>Description</th></tr>
+        <tr><td>CBZ</td><td><code>.cbz</code></td><td>ZIP archive containing comic page images</td></tr>
+        <tr><td>CB7</td><td><code>.cb7</code></td><td>7-Zip archive containing comic page images</td></tr>
+    </table>
+    <p>CBR (RAR) and other archive formats are not currently supported.</p>
+
+    <h2>Supported Page Image Formats</h2>
+    <p>ComicReader looks for these image extensions inside an archive:</p>
+    <table>
+        <tr><th>Format</th><th>Extensions</th></tr>
+        <tr><td>JPEG</td><td><code>.jpg</code>, <code>.jpeg</code></td></tr>
+        <tr><td>PNG</td><td><code>.png</code></td></tr>
+        <tr><td>GIF</td><td><code>.gif</code></td></tr>
+        <tr><td>WebP</td><td><code>.webp</code></td></tr>
+        <tr><td>BMP</td><td><code>.bmp</code></td></tr>
+        <tr><td>AVIF</td><td><code>.avif</code></td></tr>
+        <tr><td>JPEG XL</td><td><code>.jxl</code></td></tr>
+        <tr><td>TIFF</td><td><code>.tif</code>, <code>.tiff</code></td></tr>
+    </table>
+    <p>Pages are displayed using macOS built-in image decoding. JPEG, PNG, GIF, BMP, and TIFF work on all supported macOS versions. WebP, AVIF, and JXL depend on your system.</p>
+
+    <h2>Fit Modes</h2>
+    <p>Control how each page is scaled in the window via the toolbar popup, or <strong>View</strong> menu:</p>
+    <table>
+        <tr><th>Mode</th><th>Shortcut</th><th>Behavior</th></tr>
+        <tr><td>Fit Page</td><td class="controls">⌘0</td><td>Show the whole page (default). Best for turning pages with the scroll wheel.</td></tr>
+        <tr><td>Fit Width</td><td class="controls">⌘1</td><td>Scale to the window width; scroll up/down if the page is taller.</td></tr>
+        <tr><td>Fit Height</td><td class="controls">⌘2</td><td>Scale to the window height; scroll sideways if the page is wider.</td></tr>
+        <tr><td>Actual Size</td><td class="controls">⌘3</td><td>Show the page at 100% size; pan if it is larger than the window.</td></tr>
+    </table>
+    <p>Your last fit mode is remembered the next time you open ComicReader.</p>
+
+    <h2>Zoom &amp; Pan</h2>
+    <p>Zoom multiplies the current fit mode (from 25% to 800%). Useful for dense panels.</p>
+    <table>
+        <tr><th>Input</th><th>Action</th></tr>
+        <tr><td>Pinch on trackpad</td><td>Zoom in or out toward the gesture</td></tr>
+        <tr><td class="controls">⌘-scroll</td><td>Zoom toward the cursor</td></tr>
+        <tr><td class="controls">⌘+</td><td>Zoom in</td></tr>
+        <tr><td class="controls">⌘-</td><td>Zoom out</td></tr>
+        <tr><td class="controls">⌘*</td><td>Reset zoom (back to the pure fit mode)</td></tr>
+        <tr><td>Double-click page</td><td>Toggle <strong>fit</strong> ↔ <strong>fill</strong> (cover the window), centered on the click. If fill equals fit, uses 2× instead.</td></tr>
+        <tr><td>Scroll when zoomed</td><td>Pan the page (page-turn scroll is disabled while zoomed)</td></tr>
+    </table>
+    <p>Zoom is kept when you turn pages. It resets when you change fit mode or open another comic.</p>
+
+    <h2>Two-Page Spreads</h2>
+    <p>For comics meant to be read as double-page spreads:</p>
+    <ol>
+        <li>Choose <strong>View → Two-Page Spread</strong> (<span class="controls">⌘T</span>).</li>
+        <li>Optionally keep <strong>View → Cover is Single Page</strong> on so the cover stands alone, then pages pair as 2–3, 4–5, and so on.</li>
+    </ol>
+    <p>Turn off “Cover is Single Page” to pair from the start (1–2, 3–4, …). Next/Previous and keyboard navigation advance one full spread at a time. Fit modes and zoom apply to the whole spread.</p>
+
+    <h2>Page Jump</h2>
+    <ul>
+        <li><strong>Slider</strong> under the page — drag to jump (shows current/total).</li>
+        <li><strong>Go → Go to Page…</strong> (<span class="controls">⌘G</span>) — type a page number.</li>
+        <li><strong>Thumbnail strip</strong> at the bottom — click a page; toggle with <strong>View → Thumbnail Strip</strong>.</li>
+    </ul>
+
+    <h2>Resume Reading</h2>
+    <p>ComicReader remembers each file’s last page, zoom, fit mode, two-page settings, and window size. Bookmarks are keyed by file path and invalidated if the archive’s modification date changes.</p>
+
+    <h2>Fullscreen &amp; Distraction-Free</h2>
+    <ul>
+        <li><strong>View → Enter Full Screen</strong> (<span class="controls">⌃⌘F</span>)</li>
+        <li><strong>View → Hide Controls</strong> / <strong>Show Controls</strong> (<span class="controls">⌘.</span>) — hide toolbar, slider, thumbnails, and status</li>
+        <li><strong>View → Auto-Hide Controls in Full Screen</strong> (on by default) — move the mouse to show chrome; it hides after a short idle</li>
+        <li><span class="controls">Esc</span> — show controls if hidden; otherwise exit fullscreen (or close the window when not fullscreen)</li>
+    </ul>
+
+    <h2>Navigation</h2>
+
+    <h3>Keyboard</h3>
+    <table>
+        <tr><th>Key</th><th>Action</th></tr>
+        <tr><td class="controls">←</td><td>Previous page</td></tr>
+        <tr><td class="controls">→</td><td>Next page</td></tr>
+        <tr><td class="controls">Space</td><td>Next page</td></tr>
+        <tr><td class="controls">Esc</td><td>Close window</td></tr>
+        <tr><td class="controls">⌘0</td><td>Fit Page</td></tr>
+        <tr><td class="controls">⌘1</td><td>Fit Width</td></tr>
+        <tr><td class="controls">⌘2</td><td>Fit Height</td></tr>
+        <tr><td class="controls">⌘3</td><td>Actual Size</td></tr>
+        <tr><td class="controls">⌘+</td><td>Zoom in</td></tr>
+        <tr><td class="controls">⌘-</td><td>Zoom out</td></tr>
+        <tr><td class="controls">⌘*</td><td>Reset zoom</td></tr>
+        <tr><td class="controls">⌘T</td><td>Toggle two-page spread</td></tr>
+        <tr><td class="controls">⌘G</td><td>Go to page…</td></tr>
+        <tr><td class="controls">⌘.</td><td>Hide / show controls</td></tr>
+        <tr><td class="controls">⌃⌘F</td><td>Toggle full screen</td></tr>
+    </table>
+
+    <h3>Scroll Wheel / Trackpad</h3>
+    <table>
+        <tr><th>Gesture</th><th>Action</th></tr>
+        <tr><td>Scroll down or right</td><td>Next page (in <strong>Fit Page</strong> at 100% zoom)</td></tr>
+        <tr><td>Scroll up or left</td><td>Previous page (in <strong>Fit Page</strong> at 100% zoom)</td></tr>
+        <tr><td>Scroll / pan</td><td>Move within the page when zoomed or in Fit Width / Height / Actual Size</td></tr>
+        <tr><td>Pinch</td><td>Zoom</td></tr>
+        <tr><td class="controls">⌘-scroll</td><td>Zoom toward cursor</td></tr>
+    </table>
+
+    <h3>Mouse</h3>
+    <ul>
+        <li><strong>Previous</strong> — go to the previous page</li>
+        <li><strong>Next</strong> — go to the next page</li>
+        <li><strong>Open…</strong> — choose a comic file</li>
+        <li><strong>Fit popup</strong> — choose Fit Page / Width / Height / Actual Size</li>
+        <li><strong>Drag and drop</strong> — drop a <code>.cbz</code> or <code>.cb7</code> file onto the reader area</li>
+    </ul>
+
+    <h2>Menu Bar</h2>
+    <table>
+        <tr><th>Menu</th><th>Items</th></tr>
+        <tr><td>ComicReader</td><td>About, Preferences (<span class="controls">⌘,</span>), Check for Updates…, Hide, Quit (<span class="controls">⌘Q</span>)</td></tr>
+        <tr><td>File</td><td>Open… (<span class="controls">⌘O</span>), Make Default for Comic Files, Close Window (<span class="controls">⌘W</span>)</td></tr>
+        <tr><td>View</td><td>Fit, Zoom, Spreads, Thumbnails, Hide Controls, Full Screen</td></tr>
+        <tr><td>Go</td><td>Go to Page… (<span class="controls">⌘G</span>)</td></tr>
+        <tr><td>Help</td><td>ComicReader Help (<span class="controls">⌘⇧?</span>)</td></tr>
+    </table>
+    <p>On a US keyboard, <span class="controls">⌘⇧?</span> means hold Command and Shift, then press the <strong>?</strong> key (the same key as <strong>/</strong>).</p>
+
+    <h2>Page Sorting</h2>
+    <p>Pages are sorted naturally by filename, so numeric sequences read in the correct order:</p>
+    <ul>
+        <li><code>page-1.webp</code>, <code>page-2.webp</code>, … <code>page-10.webp</code></li>
+        <li><code>IMG_0001.jpg</code>, <code>IMG_0002.jpg</code>, … <code>IMG_0010.jpg</code></li>
+    </ul>
+    <p>Non-image files inside the archive are ignored.</p>
+
+    <h2>Troubleshooting</h2>
+
+    <h3>Comic opens but no pages appear</h3>
+    <ul>
+        <li>Check that the archive contains image files with supported extensions.</li>
+        <li>Some comics store images in a subfolder — ComicReader handles this automatically.</li>
+    </ul>
+
+    <h3>“Page data could not be decoded as an image”</h3>
+    <ul>
+        <li>The file may be corrupt or use an image format your Mac cannot decode.</li>
+        <li>Try converting the pages to JPEG or PNG and repacking the archive.</li>
+    </ul>
+
+    <h3>CB7 files fail to open</h3>
+    <ul>
+        <li>Rebuild the app with <code>./build.sh</code> so the 7-Zip binary is bundled.</li>
+        <li>If building from source, install p7zip: <code>brew install p7zip</code></li>
+    </ul>
+
+    <h3>Filenames with spaces</h3>
+    <p>ComicReader handles filenames like <code>images 4.cbz</code>. When opening from Terminal, quote the path:</p>
+    <p><code>./run.sh ~/Downloads/images\ 4.cbz</code></p>
+
+    <h2>Building from Source</h2>
+    <pre style="background:#242424;padding:12px;border-radius:6px;overflow-x:auto">cd ComicReader
+./build.sh
+open ComicReader.app</pre>
+    <p>Requires Xcode Command Line Tools. See <code>README.md</code> and <code>CHANGELOG.md</code> in the project folder for more details.</p>
+
+    <footer>
+        ComicReader 1.0.9 — A lightweight comic book reader for macOS.
+    </footer>
+</body>
+</html>

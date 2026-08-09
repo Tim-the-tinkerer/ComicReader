@@ -1,0 +1,6 @@
+{
+  "version": "1.0.9",
+  "build": "10",
+  "url": "https://github.com/Tim-the-tinkerer/ComicReader/releases/download/1.0.9/ComicReader-1.0.9-arm64.dmg",
+  "notes": "Optional custom appcast. By default ComicReader checks GitHub Releases automatically."
+}
