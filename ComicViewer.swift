@@ -580,7 +580,7 @@ final class ComicViewerWindowController: NSWindowController, NSWindowDelegate {
         updateFitUI()
         applyChromeLayout()
         applyLayout(resetScroll: true)
-        showPlaceholder(message: "Open a .cbz or .cb7 file to begin reading.")
+        showPlaceholder(message: "Open a .cbz, .cb7, or .pdf file to begin reading.")
     }
 
     deinit {
@@ -603,7 +603,7 @@ final class ComicViewerWindowController: NSWindowController, NSWindowDelegate {
                 self.finishOpening(opened: opened, displayName: url.lastPathComponent)
             case .failure(ComicArchiveError.passwordCancelled):
                 if self.archive == nil {
-                    self.showPlaceholder(message: "Open a .cbz or .cb7 file to begin reading.")
+                    self.showPlaceholder(message: "Open a .cbz, .cb7, or .pdf file to begin reading.")
                 }
             case .failure(let error):
                 self.archive = nil
@@ -612,7 +612,7 @@ final class ComicViewerWindowController: NSWindowController, NSWindowDelegate {
                 self.loadGeneration += 1
                 self.thumbnailStrip.clear()
                 self.updateNavigationState()
-                self.showPlaceholder(message: "Open a .cbz or .cb7 file to begin reading.")
+                self.showPlaceholder(message: "Open a .cbz, .cb7, or .pdf file to begin reading.")
                 self.showError(error)
             }
         }
@@ -773,7 +773,7 @@ final class ComicViewerWindowController: NSWindowController, NSWindowDelegate {
         panel.allowsMultipleSelection = false
         let contentTypes = ComicDocumentType.all
         if contentTypes.isEmpty {
-            panel.allowedFileTypes = ["cbz", "cb7"]
+            panel.allowedFileTypes = ["cbz", "cb7", "pdf"]
         } else {
             panel.allowedContentTypes = contentTypes
         }
@@ -1714,6 +1714,11 @@ enum ComicDocumentType {
         var types: [UTType] = []
         if let cbz = UTType(filenameExtension: "cbz") { types.append(cbz) }
         if let cb7 = UTType(filenameExtension: "cb7") { types.append(cb7) }
-        return types
+        if let pdf = UTType(filenameExtension: "pdf") { types.append(pdf) }
+        // System PDF type (broader matching in open panel).
+        types.append(.pdf)
+        // Dedupe by identifier
+        var seen = Set<String>()
+        return types.filter { seen.insert($0.identifier).inserted }
     }()
 }

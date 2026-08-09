@@ -8,7 +8,9 @@ Built with Swift, AppKit, and system archive tools — no external dependencies 
 
 - **CBZ support** — Comic Book ZIP archives (standard ZIP with images inside)
 - **CB7 support** — Comic Book 7-Zip archives (bundled 7-Zip binary included in the app)
-- **Password-protected archives** — prompts to unlock encrypted CBZ/CB7 (password kept in memory only)
+- **PDF comics** — multi-page PDF scans (page-by-page; password PDFs supported)
+- **Nested folders / chapters** — archive paths sort by folder then file; root covers first
+- **Password-protected archives** — prompts to unlock encrypted CBZ/CB7/PDF (password kept in memory only)
 - **On-demand page loading** — pages are extracted only when needed, not unpacked entirely
 - **Natural page sorting** — `page 2` comes before `page 10`
 - **Scroll, keyboard, and button navigation**
@@ -20,7 +22,7 @@ Built with Swift, AppKit, and system archive tools — no external dependencies 
 - **Fullscreen** — `⌃⌘F`, hide controls (`⌘.`), optional auto-hide chrome in fullscreen
 - **First-run default prompt** for CBZ/CB7; **Preferences** (`⌘,`) shows handler status
 - **Check for Updates…** via a simple JSON appcast (optional when you host DMGs)
-- **Drag and drop** — drop a `.cbz` or `.cb7` file onto the reader window
+- **Drag and drop** — drop a `.cbz`, `.cb7`, or `.pdf` file onto the reader window
 - **Set as default** — **File → Make Default for Comic Files** so double-clicking `.cbz` / `.cb7` opens ComicReader
 - **Archive icons** — Finder shows the ComicReader icon for `.cbz` and `.cb7` files when this app owns those types
 - **Filenames with spaces** — handles paths like `images 4.cbz` correctly
@@ -94,7 +96,7 @@ It calls the GitHub API for the latest release, prefers a `.dmg` matching this M
 2. Create a GitHub Release (tag e.g. `1.0.9`) and attach `ComicReader-*-*.dmg`
 3. Users with an older build will see the update
 
-**Optional custom appcast** — set **Preferences → Update feed URL** or Info.plist `ComicReaderUpdateFeedURL` to a JSON file (see `appcast.example.json` / `appcast.json`). Leave empty to keep the GitHub default.
+Updates always use GitHub Releases for this project (no custom feed URL in Preferences).
 
 ## Controls
 
@@ -172,6 +174,7 @@ ComicReader/
   ComicArchive.swift      Archive protocol and shared utilities
   CBZArchive.swift        CBZ (ZIP) reader
   CB7Archive.swift        CB7 (7-Zip) reader
+  PDFComicArchive.swift   PDF comic reader
   ComicViewer.swift       Reader window and page rendering
   Help.html               In-app help content
   Info.plist              Bundle metadata

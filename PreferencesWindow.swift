@@ -3,7 +3,6 @@ import AppKit
 /// Simple Preferences window: default-handler status + updates.
 final class PreferencesWindowController: NSWindowController {
     private let handlerStatusLabel = NSTextField(wrappingLabelWithString: "")
-    private let feedURLField = NSTextField(string: "")
     private let checkOnLaunchButton = NSButton(
         checkboxWithTitle: "Check for updates on launch",
         target: nil,
@@ -18,7 +17,7 @@ final class PreferencesWindowController: NSWindowController {
 
     convenience init() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 480, height: 420),
+            contentRect: NSRect(x: 0, y: 0, width: 480, height: 340),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -51,14 +50,6 @@ final class PreferencesWindowController: NSWindowController {
         handlerButtons.spacing = 10
 
         let updatesTitle = sectionTitle("Updates")
-        let feedLabel = NSTextField(labelWithString: "Update feed URL")
-        feedLabel.font = .systemFont(ofSize: 12, weight: .medium)
-
-        feedURLField.placeholderString = "https://example.com/comicreader/appcast.json"
-        feedURLField.lineBreakMode = .byTruncatingMiddle
-        feedURLField.target = self
-        feedURLField.action = #selector(feedURLEdited)
-
         checkOnLaunchButton.target = self
         checkOnLaunchButton.action = #selector(checkOnLaunchToggled)
         checkUpdatesButton.bezelStyle = .rounded
@@ -66,7 +57,7 @@ final class PreferencesWindowController: NSWindowController {
         checkUpdatesButton.action = #selector(checkUpdatesClicked)
 
         let note = NSTextField(wrappingLabelWithString: """
-        Default source: GitHub Releases (Tim-the-tinkerer/ComicReader). Leave the URL empty to use that. Optional: paste a custom JSON appcast URL to override.
+        Updates are checked against GitHub Releases (Tim-the-tinkerer/ComicReader).
         """)
         note.font = .systemFont(ofSize: 11)
         note.textColor = .secondaryLabelColor
@@ -77,8 +68,6 @@ final class PreferencesWindowController: NSWindowController {
             handlerButtons,
             NSBox.separator(),
             updatesTitle,
-            feedLabel,
-            feedURLField,
             checkOnLaunchButton,
             checkUpdatesButton,
             note
@@ -89,8 +78,6 @@ final class PreferencesWindowController: NSWindowController {
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
         stack.translatesAutoresizingMaskIntoConstraints = false
 
-        // Full-width fields
-        feedURLField.setContentHuggingPriority(.defaultLow, for: .horizontal)
         handlerStatusLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
         note.setContentHuggingPriority(.defaultLow, for: .horizontal)
 
@@ -100,7 +87,6 @@ final class PreferencesWindowController: NSWindowController {
             stack.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             stack.bottomAnchor.constraint(lessThanOrEqualTo: content.bottomAnchor),
-            feedURLField.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40),
             handlerStatusLabel.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40),
             note.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40)
         ])
@@ -119,17 +105,6 @@ final class PreferencesWindowController: NSWindowController {
             : "ComicReader is not the default for all comic types."
         handlerStatusLabel.stringValue = header + "\n\n" + status.details.joined(separator: "\n")
         makeDefaultButton.isEnabled = DefaultHandler.isRunningAsAppBundle
-
-        if let url = UserDefaults.standard.string(forKey: UpdateChecker.feedURLDefaultsKey), !url.isEmpty {
-            feedURLField.stringValue = url
-        } else if let plist = Bundle.main.object(forInfoDictionaryKey: UpdateChecker.infoPlistFeedKey) as? String,
-                  !plist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            feedURLField.stringValue = plist
-            feedURLField.placeholderString = "Using Info.plist value (edit to override)"
-        } else {
-            feedURLField.stringValue = ""
-            feedURLField.placeholderString = "Default: GitHub Releases (Tim-the-tinkerer/ComicReader)"
-        }
         checkOnLaunchButton.state = UpdateChecker.checkOnLaunch ? .on : .off
     }
 
@@ -151,15 +126,6 @@ final class PreferencesWindowController: NSWindowController {
 
     @objc private func checkOnLaunchToggled() {
         UpdateChecker.checkOnLaunch = checkOnLaunchButton.state == .on
-    }
-
-    @objc private func feedURLEdited() {
-        let text = feedURLField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.isEmpty {
-            UserDefaults.standard.removeObject(forKey: UpdateChecker.feedURLDefaultsKey)
-        } else {
-            UserDefaults.standard.set(text, forKey: UpdateChecker.feedURLDefaultsKey)
-        }
     }
 }
 

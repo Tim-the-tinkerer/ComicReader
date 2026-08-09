@@ -75,12 +75,12 @@
 <body>
     <h1>ComicReader Help</h1>
 
-    <p><strong>Version 1.0.10</strong> — A lightweight native comic book reader for macOS. Open CBZ and CB7 archives and read comics page by page.</p>
+    <p><strong>Version 1.1.0</strong> — A lightweight native comic book reader for macOS. Open CBZ, CB7, and PDF comics page by page.</p>
 
     <h2>Getting Started</h2>
     <ol>
         <li>Launch <strong>ComicReader</strong>.</li>
-        <li>Open a comic using <strong>File → Open…</strong> (<span class="controls">⌘O</span>), drag a file onto the window, or double-click a <code>.cbz</code> / <code>.cb7</code> file if ComicReader is set as the handler.</li>
+        <li>Open a comic using <strong>File → Open…</strong> (<span class="controls">⌘O</span>), drag a file onto the window, or double-click a <code>.cbz</code> / <code>.cb7</code> / <code>.pdf</code> file if ComicReader is set as the handler.</li>
         <li>Use the controls below to move between pages.</li>
     </ol>
 
@@ -103,11 +103,10 @@
     <ul>
         <li>Current default handlers for comic archives</li>
         <li><strong>Make Default for CBZ &amp; CB7</strong></li>
-        <li>Update feed URL and <strong>Check for updates on launch</strong></li>
+        <li><strong>Check for updates on launch</strong> and <strong>Check for Updates…</strong></li>
     </ul>
-    <p><strong>ComicReader → Check for Updates…</strong> checks <strong>GitHub Releases</strong> by default:</p>
+    <p><strong>ComicReader → Check for Updates…</strong> uses <strong>GitHub Releases</strong>:</p>
     <p><a href="https://github.com/Tim-the-tinkerer/ComicReader/releases">https://github.com/Tim-the-tinkerer/ComicReader/releases</a></p>
-    <p>You can override this with a custom JSON appcast URL in Preferences. Optional: enable <strong>Check for updates on launch</strong>.</p>
     <p>If the system does not accept the change, set it manually:</p>
     <ol>
         <li>Select a <code>.cbz</code> or <code>.cb7</code> file in Finder.</li>
@@ -121,11 +120,15 @@
         <tr><th>Format</th><th>Extension</th><th>Description</th></tr>
         <tr><td>CBZ</td><td><code>.cbz</code></td><td>ZIP archive containing comic page images</td></tr>
         <tr><td>CB7</td><td><code>.cb7</code></td><td>7-Zip archive containing comic page images</td></tr>
+        <tr><td>PDF</td><td><code>.pdf</code></td><td>Multi-page PDF scans (each PDF page is one comic page)</td></tr>
     </table>
-    <p>CBR (RAR) and other archive formats are not currently supported.</p>
+    <p>CBR (RAR) and other archive formats are not currently supported. PDF is registered as an alternate viewer (Preview remains the system default unless you change it).</p>
+
+    <h3>Nested folders &amp; covers</h3>
+    <p>Images inside archives may live in subfolders (chapters). ComicReader sorts by full path so each folder’s pages stay together, using natural order for folder and file names. Root-level cover images named like <code>cover.jpg</code>, <code>front.png</code>, or <code>folder.jpg</code> are placed first.</p>
 
     <h3>Password-protected archives</h3>
-    <p>If a CBZ or CB7 file is encrypted, ComicReader asks for a password. Wrong passwords can be retried; cancel closes the prompt without changing the current comic. The password is only kept in memory while the file is open (it is not saved).</p>
+    <p>If a CBZ, CB7, or PDF file is encrypted, ComicReader asks for a password. Wrong passwords can be retried; cancel closes the prompt without changing the current comic. The password is only kept in memory while the file is open (it is not saved).</p>
 
     <h2>Supported Page Image Formats</h2>
     <p>ComicReader looks for these image extensions inside an archive:</p>
@@ -231,7 +234,7 @@
         <li><strong>Next</strong> — go to the next page</li>
         <li><strong>Open…</strong> — choose a comic file</li>
         <li><strong>Fit popup</strong> — choose Fit Page / Width / Height / Actual Size</li>
-        <li><strong>Drag and drop</strong> — drop a <code>.cbz</code> or <code>.cb7</code> file onto the reader area</li>
+        <li><strong>Drag and drop</strong> — drop a <code>.cbz</code>, <code>.cb7</code>, or <code>.pdf</code> file onto the reader area</li>
     </ul>
 
     <h2>Menu Bar</h2>
@@ -284,7 +287,7 @@ open ComicReader.app</pre>
     <p>Requires Xcode Command Line Tools. See <code>README.md</code> and <code>CHANGELOG.md</code> in the project folder for more details.</p>
 
     <footer>
-        ComicReader 1.0.10 — A lightweight comic book reader for macOS.
+        ComicReader 1.1.0 — A lightweight comic book reader for macOS.
     </footer>
 </body>
 </html>

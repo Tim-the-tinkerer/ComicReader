@@ -44,6 +44,7 @@ swiftc \
   ComicArchive.swift \
   CBZArchive.swift \
   CB7Archive.swift \
+  PDFComicArchive.swift \
   ReadingPositionStore.swift \
   ThumbnailStripView.swift \
   UpdateChecker.swift \
@@ -53,6 +54,7 @@ swiftc \
   -framework Foundation \
   -framework CoreServices \
   -framework UniformTypeIdentifiers \
+  -framework PDFKit \
   -framework WebKit
 
 mkdir -p "$APP_DIR/Contents/MacOS"

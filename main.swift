@@ -510,7 +510,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     @objc func showAbout(_ sender: Any?) {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.10"
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1.0"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
         let status = DefaultHandler.currentStatus()
         let handlerBlock = status.details.joined(separator: "\n")
@@ -520,7 +520,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
         let credits = """
         A lightweight comic book reader for macOS.
-        Supports CBZ and CB7 archives.
+        Supports CBZ, CB7, and PDF comics.
 
         \(defaultLine)
         \(handlerBlock)

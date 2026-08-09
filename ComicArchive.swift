@@ -3,10 +3,19 @@ import Foundation
 enum ComicFormat: String, CaseIterable {
     case cbz
     case cb7
+    case pdf
 
     static func detect(url: URL) -> ComicFormat? {
         let ext = url.pathExtension.lowercased()
         return ComicFormat(rawValue: ext)
+    }
+
+    var displayName: String {
+        switch self {
+        case .cbz: return "CBZ"
+        case .cb7: return "CB7"
+        case .pdf: return "PDF"
+        }
     }
 }
 
@@ -29,7 +38,7 @@ enum ComicArchiveError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unsupportedFormat:
-            return "Unsupported comic format. Open a .cbz or .cb7 file."
+            return "Unsupported comic format. Open a .cbz, .cb7, or .pdf file."
         case .toolNotFound(let tool):
             return "\(tool) was not found. Install p7zip for .cb7 support: brew install p7zip"
         case .listingFailed(let detail):
@@ -174,6 +183,8 @@ enum ComicArchiveFactory {
             return try CBZArchive(url: fileURL, password: password)
         case .cb7:
             return try CB7Archive(url: fileURL, password: password)
+        case .pdf:
+            return try PDFComicArchive(url: fileURL, password: password)
         }
     }
 }
@@ -183,13 +194,25 @@ enum ComicPageSorter {
         "jpg", "jpeg", "png", "gif", "webp", "bmp", "avif", "jxl", "tif", "tiff"
     ]
 
+    /// Filenames (no extension) often used for cover art at the archive root.
+    private static let coverBasenames: Set<String> = [
+        "cover", "cover1", "cover01", "cover001",
+        "front", "frontcover", "front_cover",
+        "folder", "poster", "!cover", "00", "000", "0000"
+    ]
+
     static func normalizeArchivePath(_ path: String) -> String {
-        path.replacingOccurrences(of: "\\", with: "/")
+        var p = path.replacingOccurrences(of: "\\", with: "/")
+        // Drop leading "./"
+        while p.hasPrefix("./") { p = String(p.dropFirst(2)) }
+        // Collapse duplicate slashes
+        while p.contains("//") { p = p.replacingOccurrences(of: "//", with: "/") }
+        return p
     }
 
     static func isIgnoredPath(_ path: String) -> Bool {
         let normalized = normalizeArchivePath(path)
-        if normalized.hasPrefix("__MACOSX/") { return true }
+        if normalized.hasPrefix("__MACOSX/") || normalized == "__MACOSX" { return true }
         if (normalized as NSString).lastPathComponent.hasPrefix("._") { return true }
         if normalized.hasSuffix("/") { return true }
         return false
@@ -200,17 +223,78 @@ enum ComicPageSorter {
         return imageExtensions.contains(ext)
     }
 
+    /// Directory portion of an archive path (empty string = root).
+    static func directoryPath(_ path: String) -> String {
+        let normalized = normalizeArchivePath(path)
+        let parent = (normalized as NSString).deletingLastPathComponent
+        if parent == "." || parent == "/" { return "" }
+        return parent
+    }
+
+    static func fileName(_ path: String) -> String {
+        (normalizeArchivePath(path) as NSString).lastPathComponent
+    }
+
+    /// True for cover-like files, preferred at the start of reading order.
+    static func isCoverCandidate(_ path: String) -> Bool {
+        let normalized = normalizeArchivePath(path)
+        guard isImagePath(normalized) else { return false }
+        let name = (fileName(normalized) as NSString).deletingPathExtension.lowercased()
+        let base = name.replacingOccurrences(of: " ", with: "")
+            .replacingOccurrences(of: "-", with: "")
+            .replacingOccurrences(of: "_", with: "")
+
+        if coverBasenames.contains(name) || coverBasenames.contains(base) {
+            return true
+        }
+        // "cover", "cover_a", "01_cover", etc.
+        if base.hasPrefix("cover") || base.hasSuffix("cover") || base.contains("frontcover") {
+            return true
+        }
+        return false
+    }
+
+    /// Root-level cover first, then chapter folders (natural path order), then files.
     static func sortedImagePaths(_ paths: [String]) -> [String] {
         paths
             .map(normalizeArchivePath(_:))
             .filter { !isIgnoredPath($0) }
             .filter(isImagePath(_:))
-            .sorted { naturalCompare($0, $1) }
+            .sorted { comicPathOrder($0, $1) }
     }
 
+    /// Sort key: covers at root first → natural full-path order (folders act as chapters).
+    static func comicPathOrder(_ lhs: String, _ rhs: String) -> Bool {
+        let left = normalizeArchivePath(lhs)
+        let right = normalizeArchivePath(rhs)
+
+        let leftDir = directoryPath(left)
+        let rightDir = directoryPath(right)
+        let leftCover = isCoverCandidate(left) && leftDir.isEmpty
+        let rightCover = isCoverCandidate(right) && rightDir.isEmpty
+        if leftCover != rightCover {
+            return leftCover && !rightCover
+        }
+
+        // Compare path components so chapter folders stay contiguous.
+        let leftParts = left.split(separator: "/").map(String.init)
+        let rightParts = right.split(separator: "/").map(String.init)
+        let count = min(leftParts.count, rightParts.count)
+        for i in 0..<count {
+            if leftParts[i] == rightParts[i] { continue }
+            return naturalCompare(leftParts[i], rightParts[i])
+        }
+        if leftParts.count != rightParts.count {
+            // Shorter path first (folder vs file: parent before deep? prefer shallower after same prefix)
+            return leftParts.count < rightParts.count
+        }
+        return left.lowercased() < right.lowercased()
+    }
+
+    /// Natural order for a single path component or filename.
     static func naturalCompare(_ lhs: String, _ rhs: String) -> Bool {
-        let leftName = (lhs as NSString).lastPathComponent.lowercased()
-        let rightName = (rhs as NSString).lastPathComponent.lowercased()
+        let leftName = lhs.lowercased()
+        let rightName = rhs.lowercased()
         let leftChunks = chunks(from: leftName)
         let rightChunks = chunks(from: rightName)
 
@@ -236,7 +320,7 @@ enum ComicPageSorter {
             return leftChunks.count < rightChunks.count
         }
 
-        return lhs.lowercased() < rhs.lowercased()
+        return leftName < rightName
     }
 
     private enum Chunk: Equatable {

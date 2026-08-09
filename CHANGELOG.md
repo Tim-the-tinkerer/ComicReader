@@ -1,5 +1,19 @@
 # ComicReader Changelog
 
+## 1.1.0 — 2026-08-09
+
+### Added
+- **PDF comics** — open `.pdf` scans page-by-page (PDFKit render, password-protected PDFs supported)
+
+### Fixed
+- PDF pages rendered upside down (removed incorrect Y-flip in `PDFComicArchive`)
+  - Open panel, drag-and-drop, and launch paths accept PDF
+  - Registered as an **Alternate** PDF viewer (does not steal Preview’s default)
+- **Nested folders / chapters** in CBZ & CB7
+  - Pages sort by full path so chapter folders stay contiguous (`ch01/` then `ch02/`)
+  - Root **cover** images (`cover.jpg`, `front`, `folder`, etc.) are ordered first
+  - Natural sort applies to each path segment (not only the filename)
+
 ## 1.0.10 — 2026-08-09
 
 ### Added
